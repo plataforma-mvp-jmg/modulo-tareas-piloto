@@ -47,3 +47,5 @@ El aprovisionamiento (I2-3) lo hace solo. A mano, serían estos pasos:
 - `docs/permisos.md` — matriz de roles y endpoints.
 - `docs/runbook.md` — operación y fallas conocidas.
 - `docs/adr/` — decisiones del módulo.
+
+prueba del Studio
