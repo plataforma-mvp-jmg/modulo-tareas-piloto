@@ -6,7 +6,10 @@ JWT de plataforma por request y lo gobierna Sistemas.
 ## Cómo trabajar
 
 - Una historia o incidente por PR. Tests primero: escribí el test del criterio de aceptación y después el código.
-- Antes de abrir el PR corré `pnpm verify` (copia de auth, lint, tipos, tests, build). Si falla, corregilo.
+- Para verificar mientras trabajás usá **`pnpm check`**: corre lo mismo que `pnpm verify` (copia de auth, lint, tipos,
+  tests, build) pero muestra una línea por paso y, si algo falla, solo las últimas líneas del error. No corras
+  `pnpm verify` ni los pasos sueltos salvo que `pnpm check` te pida ver la salida completa. Antes de abrir el PR,
+  `pnpm check` tiene que terminar en "Todo en verde".
 - Si la CI falla, descargá el artefacto `resumen-ci` (`resumen-ci.json`) y corregí **solo** lo que indica:
   trae política, archivo, línea y sugerencia.
 - Commits en formato Conventional Commits. Completá "Asistencia de IA" en la descripción del PR:

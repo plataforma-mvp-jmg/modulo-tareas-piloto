@@ -1,6 +1,6 @@
 {
   "name": "modulo-tareas-piloto",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "description": "Plantilla homologada de módulos de la plataforma (MVP, datos sintéticos).",
@@ -16,6 +16,7 @@
     "test": "vitest run --coverage",
     "vendor:check": "node scripts/verificar-vendor.mjs",
     "verify": "pnpm vendor:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "check": "node scripts/verificar.mjs",
     "start": "node dist/server.js"
   },
   "dependencies": {
