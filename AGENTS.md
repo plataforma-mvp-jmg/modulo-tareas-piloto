@@ -6,7 +6,10 @@ JWT de plataforma por request y lo gobierna Sistemas.
 ## Cómo trabajar
 
 - Una historia o incidente por PR. Tests primero: escribí el test del criterio de aceptación y después el código.
-- Antes de abrir el PR corré `pnpm verify` (copia de auth, lint, tipos, tests, build). Si falla, corregilo.
+- Para verificar mientras trabajás usá **`pnpm check`**: corre lo mismo que `pnpm verify` (copia de auth, lint, tipos,
+  tests, build) pero muestra una línea por paso y, si algo falla, solo las últimas líneas del error. No corras
+  `pnpm verify` ni los pasos sueltos salvo que `pnpm check` te pida ver la salida completa. Antes de abrir el PR,
+  `pnpm check` tiene que terminar en "Todo en verde".
 - Si la CI falla, descargá el artefacto `resumen-ci` (`resumen-ci.json`) y corregí **solo** lo que indica:
   trae política, archivo, línea y sugerencia.
 - Commits en formato Conventional Commits. Completá "Asistencia de IA" en la descripción del PR:
@@ -16,7 +19,8 @@ JWT de plataforma por request y lo gobierna Sistemas.
 
 ```
 modulo.yaml         id, versión y roles del módulo (lo cambia Sistemas)
-src/api/            rutas Fastify: esquema Zod de entrada y rol mínimo en cada endpoint
+src/api/            rutas Fastify: esquema Zod de entrada y rol requerido en cada endpoint
+src/ui/             estilo de la plataforma para las páginas: usá pagina(), escapar() y sus clases
 src/dominio/        reglas de negocio puras, sin Fastify ni base de datos
 src/datos/          acceso a datos: repositorio en memoria y en Postgres, consultas parametrizadas
 migraciones/        SQL numerado (0001_descripcion.sql); lo aplica el deployer antes de cada despliegue
@@ -31,13 +35,15 @@ docs/               funcional, técnica, ADRs, permisos y runbook
 1. **Toda ruta nueva va en `src/api/` con `exigir('<rol>')` y `config: { rateLimit: LIMITE }`.** El rol tiene que
    estar en `modulo.yaml` (si no, el módulo no arranca); sin el límite, CodeQL bloquea el PR en los endpoints que
    acceden a archivos o a la base.
-2. **Toda entrada se valida con Zod** (`.strict()` en los cuerpos). Errores en Problem Details, sin stack traces.
-3. **P1:** configuración solo por variables de entorno, en `src/config.ts`. Nada de URLs, hosts, IDs ni secretos en el código.
-4. **P7 — repo público:** nunca datos reales, emails, nombres de sistemas internos ni información corporativa.
-5. **Logs** con el logger de Fastify (`req.log`) y `correlationId`; `console.*` está prohibido. Nunca loguear tokens ni datos personales.
-6. **Dependencias:** solo las necesarias, con versión exacta.
-7. **Datos de otros módulos:** solo por sus APIs. Nunca conectarse a bases de otros módulos ni a sistemas corporativos.
-8. **Base de datos:** consultas siempre parametrizadas (`$1`, `$2`), nunca SQL armado con texto del usuario.
+2. **Páginas con `pagina()` de `src/ui/`** (estilo de la plataforma, modo claro y oscuro) y la cabecera
+   `CSP_PAGINA`: sin scripts ni recursos externos, y todo texto variable con `escapar()`.
+3. **Toda entrada se valida con Zod** (`.strict()` en los cuerpos). Errores en Problem Details, sin stack traces.
+4. **P1:** configuración solo por variables de entorno, en `src/config.ts`. Nada de URLs, hosts, IDs ni secretos en el código.
+5. **P7 — repo público:** nunca datos reales, emails, nombres de sistemas internos ni información corporativa.
+6. **Logs** con el logger de Fastify (`req.log`) y `correlationId`; `console.*` está prohibido. Nunca loguear tokens ni datos personales.
+7. **Dependencias:** solo las necesarias, con versión exacta.
+8. **Datos de otros módulos:** solo por sus APIs. Nunca conectarse a bases de otros módulos ni a sistemas corporativos.
+9. **Base de datos:** consultas siempre parametrizadas (`$1`, `$2`), nunca SQL armado con texto del usuario.
    Los cambios de esquema van en una migración **nueva** (`migraciones/000N_descripcion.sql`): no se editan
    las ya aplicadas (el runner lo detecta y falla). Tienen que ser compatibles con la versión anterior, que
    sigue atendiendo mientras se aplican: agregar columnas nullable o con default sí; borrar o renombrar

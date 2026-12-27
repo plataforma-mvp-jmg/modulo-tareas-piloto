@@ -1,4 +1,4 @@
-// Rutas de ejemplo: reemplazalas por las del módulo. Reglas: esquema Zod de entrada y rol mínimo
+// Rutas de ejemplo: reemplazalas por las del módulo. Reglas: esquema Zod de entrada y rol requerido
 // en cada endpoint (E3); la lógica de negocio va en src/dominio/.
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -6,6 +6,7 @@ import type { Exigir } from '../app.js';
 import type { RepoNotas } from '../datos/notas.js';
 import { validarNota } from '../dominio/notas.js';
 import type { Manifiesto } from '../manifiesto.js';
+import { CSP_PAGINA, escapar, pagina, temaDeQuery } from '../ui/pagina.js';
 
 const cuerpoNota = z.object({ texto: z.string().trim().min(1).max(500) }).strict();
 const paramsId = z.object({ id: z.coerce.number().int().positive() });
@@ -14,21 +15,31 @@ const paramsId = z.object({ id: z.coerce.number().int().positive() });
 // endpoint está limitado y es la forma que reconoce CodeQL (js/missing-rate-limiting).
 const LIMITE = {};
 
-const escapar = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
 export async function registrarRutas(api: FastifyInstance, exigir: Exigir, notas: RepoNotas, manifiesto: Manifiesto): Promise<void> {
-  // Página inicial: lo que muestra el Shell al abrir el módulo. Sin scripts; reemplazala por la UI del módulo.
+  // Página inicial: lo que muestra el Shell al abrir el módulo. Sin scripts; usá `pagina()` y las clases
+  // del estilo de la plataforma (tarjeta, superficie, etiqueta, boton, tabla). Reemplazala por la UI del módulo.
   api.get('/', { preHandler: exigir('lector'), config: { rateLimit: LIMITE } }, async (req, reply) => {
     const nombre = escapar(req.claims?.nombre ?? '');
+    const lista = await notas.listar();
+    const filas = lista
+      .map((n) => `<tr><td>${escapar(n.texto)}</td><td class="suave">${escapar(n.creada.slice(0, 10))}</td></tr>`)
+      .join('');
+    const contenido =
+      `<header><span class="etiqueta">Versión ${escapar(manifiesto.version)}</span>` +
+      `<h1 style="margin-top:10px">${escapar(manifiesto.id)}</h1><p class="suave">Hola, ${nombre}.</p></header>` +
+      `<section class="grilla">` +
+      `<div class="superficie"><div style="font-size:28px;font-weight:800">${lista.length}</div><div class="suave">notas cargadas</div></div>` +
+      `<div class="superficie"><div class="suave">API</div><code>api/v1/notas</code></div>` +
+      `</section>` +
+      `<section class="tarjeta"><h2>Notas</h2>` +
+      (lista.length
+        ? `<div class="tabla"><table><thead><tr><th>Texto</th><th>Creada</th></tr></thead><tbody>${filas}</tbody></table></div>`
+        : `<p class="suave">Todavía no hay notas.</p>`) +
+      `</section>`;
     return reply
       .type('text/html; charset=utf-8')
-      .header('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self'")
-      .send(
-        `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${escapar(manifiesto.id)}</title>` +
-          `<style>body{font-family:system-ui,sans-serif;margin:2rem;color:#1f2937}code{background:#f3f4f6;padding:2px 4px}</style></head>` +
-          `<body><h1>${escapar(manifiesto.id)}</h1><p>Hola, ${nombre}. Versión <code>${escapar(manifiesto.version)}</code>.</p>` +
-          `<p>API: <code>api/v1/notas</code>.</p></body></html>`,
-      );
+      .header('content-security-policy', CSP_PAGINA)
+      .send(pagina({ titulo: manifiesto.id, contenido, tema: temaDeQuery(req.query) }));
   });
 
   api.get('/api/v1/yo', { preHandler: exigir('lector'), config: { rateLimit: LIMITE } }, async (req) => ({

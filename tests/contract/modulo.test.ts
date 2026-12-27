@@ -69,6 +69,19 @@ describe('contrato del módulo', () => {
     expect(r.headers['content-security-policy']).toContain("default-src 'none'");
     expect(r.body).toContain('&#60;script&#62;');
     expect(r.body).not.toContain('<script>');
+    // Estilo de la plataforma y tema que manda el Shell.
+    expect(r.body).toContain('class="tarjeta"');
+    const oscuro = await app.inject({ method: 'GET', url: `${base}/?tema=oscuro`, headers: { authorization: `Bearer ${t}` } });
+    expect(oscuro.body).toContain('content="dark"');
+  });
+
+  it('la página inicial lista las notas escapadas', async () => {
+    crear();
+    const h = await auth(['lector', 'operador']);
+    await app.inject({ method: 'POST', url: `${base}/api/v1/notas`, headers: h, payload: { texto: '<b>ojo</b>' } });
+    const r = await app.inject({ method: 'GET', url: `${base}/`, headers: h });
+    expect(r.body).toContain('&#60;b&#62;ojo&#60;/b&#62;');
+    expect(r.body).not.toContain('<b>ojo</b>');
   });
 
   it('sin token, con token de otro módulo o con un prefijo parecido → 401 (E2)', async () => {
@@ -92,7 +105,7 @@ describe('contrato del módulo', () => {
     expect((await app.inject({ method: 'GET', url: `${base}/api/v1/yo`, headers: await auth(['lector']) })).statusCode).toBe(401);
   });
 
-  it('rol mínimo por endpoint (E3)', async () => {
+  it('rol requerido por endpoint (E3)', async () => {
     crear();
     const url = `${base}/api/v1/notas`;
     expect((await app.inject({ method: 'GET', url, headers: await auth([]) })).statusCode).toBe(403);
